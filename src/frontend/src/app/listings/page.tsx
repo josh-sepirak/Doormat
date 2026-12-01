@@ -19,8 +19,6 @@ const ListingMiniMap = dynamic(
   { ssr: false, loading: () => <div className="h-[5.5rem] w-[7.5rem] rounded-lg bg-slate-100 dark:bg-slate-800" /> },
 )
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-
 const CATEGORIES = [
   { key: 'great_match', label: 'Great matches' },
   { key: 'worth_a_look', label: 'Worth a look' },
@@ -57,6 +55,32 @@ export type ListingDTO = {
 }
 
 type ViewMode = 'table' | 'cards'
+
+type FilterDraft = {
+  city: string
+  min_price: string
+  max_price: string
+  min_bedrooms: string
+  max_bedrooms: string
+  min_bathrooms: string
+  max_bathrooms: string
+  pets_policy: string
+  min_score: string
+}
+
+function draftFromSearchParams(sp: URLSearchParams): FilterDraft {
+  return {
+    city: sp.get('city') ?? '',
+    min_price: sp.get('min_price') ?? '',
+    max_price: sp.get('max_price') ?? '',
+    min_bedrooms: sp.get('min_bedrooms') ?? '',
+    max_bedrooms: sp.get('max_bedrooms') ?? '',
+    min_bathrooms: sp.get('min_bathrooms') ?? '',
+    max_bathrooms: sp.get('max_bathrooms') ?? '',
+    pets_policy: sp.get('pets_policy') ?? '',
+    min_score: sp.get('min_score') ?? '',
+  }
+}
 
 type SortKey = 'price' | 'bedrooms' | 'score' | 'address' | 'sqft'
 type SortDir = 'asc' | 'desc'
@@ -148,7 +172,7 @@ function ListingsContent() {
   const view: ViewMode = searchParams.get('view') === 'table' ? 'table' : 'cards'
 
   const [listings, setListings] = useState<ListingDTO[]>([])
-  const [loading, setLoading] = useState(true)
+  const [settledQueryKey, setSettledQueryKey] = useState<string | null>(null)
   const [run, setRun] = useState<SearchRun | null>(null)
   const [runResults, setRunResults] = useState<RunListingResult[]>([])
   const [sourceFilter, setSourceFilter] = useState<string>('all')
@@ -157,54 +181,53 @@ function ListingsContent() {
   const [sortKey, setSortKey] = useState<SortKey>('score')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
 
-  const [filterDraft, setFilterDraft] = useState({
-    city: '',
-    min_price: '',
-    max_price: '',
-    min_bedrooms: '',
-    max_bedrooms: '',
-    min_bathrooms: '',
-    max_bathrooms: '',
-    pets_policy: '',
-    min_score: '',
-  })
+  const searchKey = searchParams.toString()
+  const listQueryKey = useMemo(() => listingsQueryFromSearchParams(searchParams), [searchParams])
+  const [draftOverrides, setDraftOverrides] = useState<{ key: string; values: FilterDraft } | null>(
+    null,
+  )
+  const filterDraft = useMemo(
+    () =>
+      draftOverrides && draftOverrides.key === searchKey
+        ? draftOverrides.values
+        : draftFromSearchParams(searchParams),
+    [draftOverrides, searchKey, searchParams],
+  )
+  const setFilterDraft = useCallback(
+    (updater: (prev: FilterDraft) => FilterDraft) => {
+      setDraftOverrides((prev) => {
+        const base =
+          prev && prev.key === searchKey ? prev.values : draftFromSearchParams(searchParams)
+        return { key: searchKey, values: updater(base) }
+      })
+    },
+    [searchKey, searchParams],
+  )
+
+  const loading = !runId && settledQueryKey !== listQueryKey
 
   const activeCategory = CATEGORIES.some((c) => c.key === categoryParam)
     ? categoryParam
     : 'great_match'
 
-  const syncDraftFromUrl = useCallback(() => {
-    setFilterDraft({
-      city: searchParams.get('city') ?? '',
-      min_price: searchParams.get('min_price') ?? '',
-      max_price: searchParams.get('max_price') ?? '',
-      min_bedrooms: searchParams.get('min_bedrooms') ?? '',
-      max_bedrooms: searchParams.get('max_bedrooms') ?? '',
-      min_bathrooms: searchParams.get('min_bathrooms') ?? '',
-      max_bathrooms: searchParams.get('max_bathrooms') ?? '',
-      pets_policy: searchParams.get('pets_policy') ?? '',
-      min_score: searchParams.get('min_score') ?? '',
-    })
-  }, [searchParams])
-
-  useEffect(() => {
-    syncDraftFromUrl()
-  }, [syncDraftFromUrl])
-
-  const loadAllListings = useCallback(() => {
-    const qs = listingsQueryFromSearchParams(searchParams)
-    setLoading(true)
-    apiFetch(`/api/listings?${qs}`)
-      .then((r) => r.json())
-      .then((data) => setListings(data.listings || data || []))
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [searchParams])
-
   useEffect(() => {
     if (runId) return
-    loadAllListings()
-  }, [runId, loadAllListings])
+    let cancelled = false
+    apiFetch(`/api/listings?${listQueryKey}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled) {
+          setListings(Array.isArray(data) ? data : data.listings || [])
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setSettledQueryKey(listQueryKey)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [runId, listQueryKey])
 
   useEffect(() => {
     if (!runId) return
@@ -990,9 +1013,9 @@ function RunResultCard({
             <span
               className={clsx(
                 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold',
-                result.score >= 0.8
+                (result.score <= 1 ? result.score : result.score / 100) >= 0.8
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                  : result.score >= 0.6
+                  : (result.score <= 1 ? result.score : result.score / 100) >= 0.6
                     ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300'
                     : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
               )}

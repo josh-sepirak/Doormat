@@ -53,10 +53,10 @@ test.describe('Multimodal visual criteria and physical filter badges', () => {
       route.fulfill({ json: mockRunResultsWithVisuals }),
     )
     await page.route(/\/api\/listings(?:\?.*)?$/, (route) =>
-      route.fulfill({ json: { listings: mockListingsWithPhotos, total: 1 } }),
+      route.fulfill({ json: mockListingsWithPhotos }),
     )
 
-    await page.goto('/listings?run_id=run-1')
+    await page.goto('/listings?run=run-1')
 
     // Verify green badge labels and photo citation tags
     await expect(page.getByText('Fits 12ft Trampoline')).toBeVisible()

@@ -5,8 +5,8 @@ import clsx from 'clsx'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Container } from '@/components/Container'
+import { apiFetch } from '@/lib/api'
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const SKELETON_HEIGHTS = [24, 46, 34, 62, 28, 72, 40, 55, 30, 68, 38, 50, 26, 64, 44, 58, 32, 70, 36, 52]
 
 interface CostSummary {
@@ -57,7 +57,7 @@ export default function CostsPage() {
 
   useEffect(() => {
     const fetchJson = async <T,>(path: string): Promise<T> => {
-      const r = await fetch(`${API}${path}`)
+      const r = await apiFetch(path)
       if (!r.ok) throw new Error(`Cost API returned ${r.status}`)
       return r.json() as Promise<T>
     }

@@ -19,3 +19,12 @@ def test_default_host_is_localhost_bound(monkeypatch):
     settings = Settings()
 
     assert settings.HOST == "127.0.0.1"
+
+
+def test_settings_ignores_unrecognized_env_vars(monkeypatch):
+    """Unrecognized environment variables should not fail Settings validation."""
+    monkeypatch.setenv("DOORMAT_FUTURE_FLAG", "1")
+
+    settings = Settings()
+
+    assert settings.API_VERSION == "v1"

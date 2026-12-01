@@ -42,9 +42,7 @@ jobs:
           uv run ruff check src/backend tests
           uv run ruff format src/backend tests --check --diff
 
-      # Known issues: see "Status" in README.md. Reported, not blocking.
-      - name: Type check with mypy (report only)
-        continue-on-error: true
+      - name: Type check with mypy
         run: uv run mypy src/backend
 
       - name: Run tests with pytest
@@ -75,10 +73,12 @@ jobs:
         working-directory: src/frontend
         run: npm ci
 
-      # Known issues: see "Status" in README.md. Reported, not blocking.
-      - name: Lint frontend (report only)
+      - name: Type check frontend
         working-directory: src/frontend
-        continue-on-error: true
+        run: npx tsc --noEmit
+
+      - name: Lint frontend
+        working-directory: src/frontend
         run: npm run lint
 
       - name: Test frontend

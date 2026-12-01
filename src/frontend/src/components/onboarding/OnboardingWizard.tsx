@@ -95,12 +95,12 @@ export function OnboardingWizard({ onCompleted, onCancel }: OnboardingWizardProp
 
     // Build synthesized description for scoring
     const bedDesc = bedrooms === '0' ? 'Studio' : `${bedrooms}-bedroom`
-    const bathDesc = `${bathrooms}-bathroom`
+    const bathDesc = bathrooms === '2+' ? '2+ bathrooms' : `${bathrooms}-bathroom`
     const petDesc =
       petPolicy === 'dogs'
-        ? 'dog-friendly'
+        ? 'dogs allowed (dog-friendly)'
         : petPolicy === 'cats'
-          ? 'cat-friendly'
+          ? 'cats allowed (cat-friendly)'
           : petPolicy === 'none'
             ? 'no pets'
             : 'any pet policy'
@@ -109,7 +109,9 @@ export function OnboardingWizard({ onCompleted, onCancel }: OnboardingWizardProp
     const sources: string[] = []
     if (sourceCraigslist) sources.push('craigslist')
     if (sourcePms) sources.push('pm_direct')
-    if (sourceApify && apifyToken) sources.push('apify')
+    if (sourceApify && apifyToken) {
+      sources.push('zillow', 'facebook')
+    }
 
     try {
       // 1. Save or update preference

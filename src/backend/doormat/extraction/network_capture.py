@@ -44,8 +44,9 @@ class NetworkResponse:
     headers: dict[str, str] = field(default_factory=dict)
     body: Optional[str] = None
     is_json: bool = False
-MAX_TOTAL_BODY_BYTES: int = 5 * 1024 * 1024  # 5MB memory ceiling
 
+
+MAX_TOTAL_BODY_BYTES: int = 5 * 1024 * 1024  # 5MB memory ceiling
 
 
 @dataclass
@@ -182,6 +183,7 @@ class NetworkCapture:
             return
         self.total_body_bytes += body_bytes
         call.response.body = body
+
     def get_cdp_call(self, request_id: str) -> Optional["CapturedNetworkCall"]:
         """Return the in-flight capture row for a CDP request id, if any."""
         idx = self._cdp_index.get(request_id)

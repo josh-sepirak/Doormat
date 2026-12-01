@@ -9,6 +9,7 @@ import structlog
 from doormat.extraction.recipe_executor import extract_listing_via_recipe
 from doormat.extraction.schemas import ApiRecipe, ListingExtractionResult
 from doormat.models.orm import ExtractionStrategy
+from doormat.security.ssrf import validate_safe_url
 
 logger = structlog.get_logger(__name__)
 
@@ -124,6 +125,9 @@ async def _fire_recipe(
     """
     # Substitute {url} in url_template
     api_url = recipe.url_template.replace("{url}", url)
+    if not validate_safe_url(api_url):
+        logger.warning("mode_a0_blocked_ssrf", api_url=api_url)
+        return None
 
     # Prepare headers
     headers = dict(recipe.headers) if recipe.headers else {}

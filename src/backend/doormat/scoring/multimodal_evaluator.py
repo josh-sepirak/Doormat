@@ -97,7 +97,8 @@ class MultimodalListingEvaluator:
         criteria = extract_visual_criteria(preference.description)
         model = (
             preference.smart_model
-            if preference.smart_model and ("gemini" in preference.smart_model or "gpt-4o" in preference.smart_model)
+            if preference.smart_model
+            and ("gemini" in preference.smart_model or "gpt-4o" in preference.smart_model)
             else DEFAULT_MULTIMODAL_MODEL
         )
 

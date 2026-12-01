@@ -29,8 +29,8 @@ test.describe('Listings page', () => {
       const listings = new ListingsPage(page)
       await listings.goto()
 
-      await expect(page.getByText('78/100')).toBeVisible()
-      await expect(page.getByText('45/100')).toBeVisible()
+      await expect(page.getByText('78%')).toBeVisible()
+      await expect(page.getByText('45%')).toBeVisible()
     })
 
     test('shows score explanation', async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe('Listings page', () => {
 
     test('empty state shown when no listings', async ({ page }) => {
       await page.route(/\/api\/listings(?:\?.*)?$/, (route) =>
-        route.fulfill({ json: { listings: [], total: 0 } }),
+        route.fulfill({ json: [] }),
       )
       await page.route('**/health', (route) => route.fulfill({ json: { status: 'ok' } }))
       await page.route('**/api/preferences', (route) =>

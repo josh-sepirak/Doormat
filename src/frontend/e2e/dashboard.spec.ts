@@ -113,7 +113,7 @@ test.describe('Dashboard', () => {
       await page.route('**/api/preferences', (route) => route.fulfill({ json: [] }))
       await page.route('**/api/discovery/runs', (route) => route.fulfill({ json: [] }))
       await page.route('**/api/discovery/cities/*/managers', (route) => route.fulfill({ json: [] }))
-      await page.route('**/api/listings', (route) => route.fulfill({ json: { listings: [], total: 0 } }))
+      await page.route('**/api/listings*', (route) => route.fulfill({ json: [] }))
 
       await page.goto('/')
 

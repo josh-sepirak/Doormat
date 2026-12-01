@@ -522,6 +522,7 @@ async def scrape_city_listings(  # noqa: C901
     from doormat.runs import events as run_events
     from doormat.runs import filters as run_filters
     from doormat.scoring.scorer import ListingScorer
+    from doormat.security.ssrf import enforce_ssrf_safe_request
     from doormat.sources.scrape_targets import fetch_property_manager_scrape_pages
 
     cleaned_city = _validate_city(city)
@@ -544,7 +545,11 @@ async def scrape_city_listings(  # noqa: C901
 
     listings_extracted = 0
 
-    async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as http:
+    async with httpx.AsyncClient(
+        timeout=20.0,
+        follow_redirects=True,
+        event_hooks={"request": [enforce_ssrf_safe_request]},
+    ) as http:
         for pm in pms:
             pm_validated = False
             if search_run_id and await run_state.is_cancel_requested(session, search_run_id):

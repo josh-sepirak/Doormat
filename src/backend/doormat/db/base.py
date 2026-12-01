@@ -21,6 +21,8 @@ engine = create_async_engine(
     echo=settings.DATABASE_ECHO,
     future=True,
 )
+
+
 @event.listens_for(engine.sync_engine, "connect")
 def set_sqlite_pragma(dbapi_connection: Any, connection_record: Any) -> None:
     """Enable WAL mode, NORMAL synchronous, and busy timeout for concurrent SQLite access."""

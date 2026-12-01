@@ -45,7 +45,7 @@ export const MOCK_LISTINGS = [
     pets_policy: 'cats_only',
     url: 'https://austinrealty.example.com/123-congress',
     source: 'pm_direct',
-    score: 78,
+    score: 0.78,
     score_explanation: 'Close to downtown, within budget, cats allowed',
     validation_passed: true,
     extraction_timestamp: '2024-01-15T10:00:00Z',
@@ -60,7 +60,7 @@ export const MOCK_LISTINGS = [
     pets_policy: 'none_allowed',
     url: 'https://capitolcity.example.com/456-lamar',
     source: 'pm_direct',
-    score: 45,
+    score: 0.45,
     score_explanation: 'Under budget but only 1BR and no pets',
     validation_passed: true,
     extraction_timestamp: '2024-01-15T11:00:00Z',
@@ -184,7 +184,7 @@ export async function mockBackendApis(page: Page) {
   })
 
   await page.route(/\/api\/listings(?:\?.*)?$/, (route) =>
-    route.fulfill({ json: { listings: MOCK_LISTINGS, total: 2 } }),
+    route.fulfill({ json: MOCK_LISTINGS }),
   )
 
   await page.route('**/api/listings/*/save', (route) =>
@@ -213,7 +213,7 @@ export async function mockBackendApis(page: Page) {
   )
 
   await page.route('**/api/openrouter/models', (route) =>
-    route.fulfill({ json: { models: [], object: 'list' } }),
+    route.fulfill({ json: [] }),
   )
 
   await page.route('**/api/config', (route) =>

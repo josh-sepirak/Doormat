@@ -120,7 +120,9 @@ export default function Dashboard() {
   const fetchListings = useCallback((city: string) => {
     apiFetch(`/api/listings?city=${encodeURIComponent(city)}&limit=50&offset=0`)
       .then((r) => r.json())
-      .then((data: Listing[]) => setListings(data))
+      .then((data: Listing[] | { listings?: Listing[] }) =>
+        setListings(Array.isArray(data) ? data : Array.isArray(data?.listings) ? data.listings : []),
+      )
       .catch(() => {})
   }, [])
 
@@ -599,11 +601,12 @@ function Spinner() {
 }
 
 function ScoreBadge({ score }: { score: number }) {
-  const pct = Math.round(score * 100)
+  const normalized = score <= 1 ? score : score / 100
+  const pct = Math.round(normalized * 100)
   const color =
-    score >= 0.7
+    normalized >= 0.7
       ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-      : score >= 0.4
+      : normalized >= 0.4
         ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
         : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
   return (

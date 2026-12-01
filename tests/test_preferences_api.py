@@ -120,6 +120,7 @@ def test_update_preference_persists_selected_models():
     assert preference.fast_model == "openai/gpt-4o-mini"
     assert preference.smart_model == "anthropic/claude-3.5-sonnet"
 
+
 def test_update_preference_can_clear_models():
     preference = make_preference()
     preference.fast_model = "openai/gpt-4o-mini"

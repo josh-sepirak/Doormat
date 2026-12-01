@@ -17,7 +17,9 @@ from doormat.scoring.schemas import MultimodalEvaluationResult, VisualCriterionV
 from doormat.security.secrets import encrypt_secret
 
 
-def make_test_preference(description: str = "Backyard for 12ft trampoline and dog space") -> Preference:
+def make_test_preference(
+    description: str = "Backyard for 12ft trampoline and dog space",
+) -> Preference:
     return Preference(
         id="pref-mm-1",
         description=description,

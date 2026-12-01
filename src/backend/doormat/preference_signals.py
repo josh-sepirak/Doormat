@@ -20,23 +20,29 @@ _MAX_PRICE_PATTERNS = (
     ),
 )
 _BEDROOM_PATTERNS = (
-    re.compile(r"\b(?P<count>\d+)\s*[- ]?(?:br|bed(?:room)?s?)\b", re.IGNORECASE),
-    re.compile(r"\b(?P<count>\d+)\s*[- ]?(?:bedroom|bedrooms)\b", re.IGNORECASE),
+    re.compile(r"\b(?P<count>\d+)\+?\s*[- ]?(?:br|bed(?:room)?s?)\b", re.IGNORECASE),
+    re.compile(r"\b(?P<count>\d+)\+?\s*[- ]?(?:bedroom|bedrooms)\b", re.IGNORECASE),
 )
 _BATHROOM_PATTERNS = (
-    re.compile(r"\b(?P<count>\d+(?:\.\d+)?)\s*[- ]?(?:ba|bath(?:room)?s?)\b", re.IGNORECASE),
-    re.compile(r"\b(?P<count>\d+(?:\.\d+)?)\s*[- ]?(?:bathroom|bathrooms)\b", re.IGNORECASE),
+    re.compile(r"\b(?P<count>\d+(?:\.\d+)?)\+?\s*[- ]?(?:ba|bath(?:room)?s?)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?P<count>\d+(?:\.\d+)?)\+?\s*[- ]?(?:bathroom|bathrooms)\b",
+        re.IGNORECASE,
+    ),
 )
 _PET_POSITIVE_PATTERNS = (
     "pet friendly",
     "pet-friendly",
+    "dog friendly",
+    "dog-friendly",
+    "cat friendly",
+    "cat-friendly",
     "pets allowed",
     "pet allowed",
     "dogs allowed",
     "cats allowed",
     "pet ok",
     "pet okay",
-    "pet-friendly",
 )
 
 

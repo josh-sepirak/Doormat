@@ -16,6 +16,7 @@ from doormat.extraction.schemas import ExtractedListing, ListingExtractionResult
 from doormat.extraction.strategy import StrategyCache
 from doormat.models.orm import Listing, Preference, PropertyManager
 from doormat.security.secrets import decrypt_secret
+from doormat.security.ssrf import enforce_ssrf_safe_request
 
 logger = structlog.get_logger(__name__)
 
@@ -40,7 +41,9 @@ async def extract_listing(  # noqa: C901
 
     # Mode A0: zero-cost API recipe extraction (if enabled and recipe available).
     if settings.API_RECIPE_ENABLED:
-        async with httpx.AsyncClient() as http_client:
+        async with httpx.AsyncClient(
+            event_hooks={"request": [enforce_ssrf_safe_request]},
+        ) as http_client:
             try:
                 result = await run_mode_a0(url, source_id, strategy, http_client)
                 if strategy is not None:

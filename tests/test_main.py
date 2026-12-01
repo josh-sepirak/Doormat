@@ -159,6 +159,7 @@ async def test_cleanup_orphaned_runs_marks_stuck_runs() -> None:
     assert added_evt.event_type == "error"
     session_mock.commit.assert_awaited_once()
 
+
 @pytest.mark.asyncio
 @pytest.mark.real_startup_sweep
 async def test_cleanup_orphaned_runs_noop_when_no_stuck_runs() -> None:

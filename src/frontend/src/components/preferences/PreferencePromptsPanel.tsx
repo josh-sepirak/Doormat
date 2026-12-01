@@ -1,8 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+import { useEffect, useState } from 'react'
+import { apiFetch } from '@/lib/api'
 
 type PromptEntry = {
   key: string
@@ -20,36 +19,47 @@ type Envelope = { prompts: PromptEntry[] }
 export function PreferencePromptsPanel({ preferenceId }: { preferenceId: string }) {
   const [data, setData] = useState<Envelope | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [loading, setLoading] = useState(true)
-  const [err, setErr] = useState<string | null>(null)
+  const [loadedPrefId, setLoadedPrefId] = useState<string | null>(null)
+  const [errState, setErrState] = useState<{ prefId: string; message: string } | null>(null)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [busyAll, setBusyAll] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setErr(null)
-    try {
-      const r = await fetch(`${API}/api/preferences/${encodeURIComponent(preferenceId)}/prompts`)
-      if (!r.ok) throw new Error(r.statusText)
-      const j = (await r.json()) as Envelope
-      setData(j)
-      const d: Record<string, string> = {}
-      for (const p of j.prompts) d[p.key] = p.effective_text
-      setDrafts(d)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to load prompts')
-      setData(null)
-    } finally {
-      setLoading(false)
+  const loading = loadedPrefId !== preferenceId
+  const err = errState?.prefId === preferenceId ? errState.message : null
+
+  useEffect(() => {
+    let cancelled = false
+    apiFetch(`/api/preferences/${encodeURIComponent(preferenceId)}/prompts`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(r.statusText)
+        return (await r.json()) as Envelope
+      })
+      .then((j) => {
+        if (cancelled) return
+        setData(j)
+        setErrState(null)
+        const d: Record<string, string> = {}
+        for (const p of j.prompts) d[p.key] = p.effective_text
+        setDrafts(d)
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return
+        setErrState({
+          prefId: preferenceId,
+          message: e instanceof Error ? e.message : 'Failed to load prompts',
+        })
+        setData(null)
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedPrefId(preferenceId)
+      })
+    return () => {
+      cancelled = true
     }
   }, [preferenceId])
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
   const patch = async (body: Record<string, unknown>) => {
-    const r = await fetch(`${API}/api/preferences/${encodeURIComponent(preferenceId)}/prompts`, {
+    const r = await apiFetch(`/api/preferences/${encodeURIComponent(preferenceId)}/prompts`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -68,11 +78,14 @@ export function PreferencePromptsPanel({ preferenceId }: { preferenceId: string 
 
   const saveOne = async (key: string) => {
     setBusyKey(key)
-    setErr(null)
+    setErrState(null)
     try {
       await patch({ overrides: { [key]: drafts[key] ?? '' } })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Save failed')
+      setErrState({
+        prefId: preferenceId,
+        message: e instanceof Error ? e.message : 'Save failed',
+      })
     } finally {
       setBusyKey(null)
     }
@@ -80,11 +93,14 @@ export function PreferencePromptsPanel({ preferenceId }: { preferenceId: string 
 
   const resetOne = async (key: string) => {
     setBusyKey(key)
-    setErr(null)
+    setErrState(null)
     try {
       await patch({ reset_keys: [key] })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Reset failed')
+      setErrState({
+        prefId: preferenceId,
+        message: e instanceof Error ? e.message : 'Reset failed',
+      })
     } finally {
       setBusyKey(null)
     }
@@ -92,11 +108,14 @@ export function PreferencePromptsPanel({ preferenceId }: { preferenceId: string 
 
   const resetAll = async () => {
     setBusyAll(true)
-    setErr(null)
+    setErrState(null)
     try {
       await patch({ reset_all: true })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Reset failed')
+      setErrState({
+        prefId: preferenceId,
+        message: e instanceof Error ? e.message : 'Reset failed',
+      })
     } finally {
       setBusyAll(false)
     }

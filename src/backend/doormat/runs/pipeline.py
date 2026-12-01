@@ -21,6 +21,7 @@ from doormat.runs import filters as run_filters
 from doormat.runs import state as run_state
 from doormat.runs.errors import CooperativeCancel
 from doormat.security.secrets import decrypt_secret
+from doormat.security.ssrf import enforce_ssrf_safe_request
 from doormat.sources.scrape_targets import fetch_property_manager_scrape_pages
 
 logger = structlog.get_logger(__name__)
@@ -294,7 +295,11 @@ async def _scrape_pm_direct(  # noqa: C901
         # Shorter connect timeout so DNS failures fail fast (<5s) instead of waiting 20s
         _timeout = httpx.Timeout(connect=5.0, read=15.0, write=10.0, pool=5.0)
         try:
-            async with httpx.AsyncClient(timeout=_timeout, follow_redirects=True) as client:
+            async with httpx.AsyncClient(
+                timeout=_timeout,
+                follow_redirects=True,
+                event_hooks={"request": [enforce_ssrf_safe_request]},
+            ) as client:
                 pages = await fetch_property_manager_scrape_pages(client, pm, max_candidate_links=8)
             # Success — clear any previous error
             pm.last_fetch_attempted_at = now_utc

@@ -5,9 +5,15 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
   test('walks through 4-step wizard, saves preference, triggers run, navigates to run report and listings', async ({
     page,
   }) => {
-    let capturedPreferencePayload: Record<string, unknown> | null = null
-    let capturedSearchRunPayload: Record<string, unknown> | null = null
-    let capturedOpenRouterTestKey: string | null = null
+    const captured: {
+      preference: Record<string, unknown> | null
+      searchRun: Record<string, unknown> | null
+      openrouterKey: string | null
+    } = {
+      preference: null,
+      searchRun: null,
+      openrouterKey: null,
+    }
 
     // Base endpoints
     await page.route('**/health', (route) => route.fulfill({ json: { status: 'ok' } }))
@@ -27,13 +33,13 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
       if (route.request().method() === 'GET') {
         route.fulfill({ json: [] })
       } else if (route.request().method() === 'POST') {
-        capturedPreferencePayload = route.request().postDataJSON()
+        captured.preference = route.request().postDataJSON() as Record<string, unknown>
         route.fulfill({
           status: 201,
           json: {
             id: 'pref-wizard-123',
             city: 'Austin, TX',
-            description: capturedPreferencePayload?.description,
+            description: captured.preference?.description,
             has_openrouter_api_key: true,
             openrouter_key_last4: '7890',
             has_apify_api_token: false,
@@ -46,8 +52,8 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
 
     // OpenRouter models endpoint for connection test
     await page.route('**/api/openrouter/models', (route) => {
-      const data = route.request().postDataJSON()
-      capturedOpenRouterTestKey = data?.key
+      const data = route.request().postDataJSON() as { key?: string } | null
+      captured.openrouterKey = data?.key ?? null
       route.fulfill({
         status: 200,
         json: [
@@ -66,7 +72,7 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
     // Search run creation
     await page.route('**/api/search-runs', (route) => {
       if (route.request().method() === 'POST') {
-        capturedSearchRunPayload = route.request().postDataJSON()
+        captured.searchRun = route.request().postDataJSON() as Record<string, unknown>
         route.fulfill({
           status: 201,
           json: {
@@ -143,7 +149,7 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
     })
 
     await page.route(/\/api\/listings(?:\?.*)?$/, (route) => {
-      route.fulfill({ json: { listings: MOCK_LISTINGS, total: 2 } })
+      route.fulfill({ json: MOCK_LISTINGS })
     })
 
     // ─── 1. Initial Page Load (Step 1) ───
@@ -174,7 +180,7 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
 
     await page.getByRole('button', { name: 'Test Key' }).click()
     await expect(page.getByText('Key verified! Connected to OpenRouter.')).toBeVisible()
-    expect(capturedOpenRouterTestKey).toBe('sk-or-v1-testkey1234567890')
+    expect(captured.openrouterKey).toBe('sk-or-v1-testkey1234567890')
 
     // Continue to Step 3
     await page.getByRole('button', { name: /Continue to Sources/i }).click()
@@ -199,15 +205,15 @@ test.describe('End-to-end Onboarding Wizard Flow', () => {
     await startButton.click()
 
     // ─── 5. Verify API Payloads ───
-    await expect.poll(() => capturedPreferencePayload).not.toBeNull()
-    expect(capturedPreferencePayload?.city).toBe('Austin, TX')
-    expect(capturedPreferencePayload?.openrouter_api_key).toBe('sk-or-v1-testkey1234567890')
-    expect(String(capturedPreferencePayload?.description)).toContain('2-bedroom')
-    expect(String(capturedPreferencePayload?.description)).toContain('dog-friendly')
+    await expect.poll(() => captured.preference).not.toBeNull()
+    expect(captured.preference?.city).toBe('Austin, TX')
+    expect(captured.preference?.openrouter_api_key).toBe('sk-or-v1-testkey1234567890')
+    expect(String(captured.preference?.description)).toContain('2-bedroom')
+    expect(String(captured.preference?.description)).toContain('dog-friendly')
 
-    await expect.poll(() => capturedSearchRunPayload).not.toBeNull()
-    expect(capturedSearchRunPayload?.city).toBe('Austin, TX')
-    expect(capturedSearchRunPayload?.preference_id).toBe('pref-wizard-123')
+    await expect.poll(() => captured.searchRun).not.toBeNull()
+    expect(captured.searchRun?.city).toBe('Austin, TX')
+    expect(captured.searchRun?.preference_id).toBe('pref-wizard-123')
 
     // ─── 6. Transition to Live Run Report ───
     await expect(page).toHaveURL(/\/runs\/run-wizard-999/)

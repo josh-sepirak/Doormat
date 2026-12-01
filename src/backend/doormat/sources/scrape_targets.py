@@ -10,6 +10,7 @@ import structlog
 from bs4 import BeautifulSoup
 
 from doormat.models.orm import PropertyManager
+from doormat.security.ssrf import validate_safe_url
 from doormat.sources.urls import resolve_property_manager_scrape_url
 
 logger = structlog.get_logger(__name__)
@@ -69,6 +70,13 @@ async def fetch_property_manager_scrape_pages(
     base_url = resolve_property_manager_scrape_url(property_manager)
     if not base_url:
         return []
+    if not validate_safe_url(base_url):
+        logger.warning(
+            "scrape_target_blocked_ssrf",
+            property_manager=property_manager.name,
+            url=base_url,
+        )
+        return []
 
     base_response = await client.get(base_url, headers={"User-Agent": _USER_AGENT})
     base_response.raise_for_status()
@@ -83,6 +91,13 @@ async def fetch_property_manager_scrape_pages(
 
     for candidate_url in candidate_urls:
         if candidate_url in seen_urls:
+            continue
+        if not validate_safe_url(candidate_url):
+            logger.warning(
+                "scrape_candidate_blocked_ssrf",
+                property_manager=property_manager.name,
+                url=candidate_url,
+            )
             continue
         try:
             response = await client.get(candidate_url, headers={"User-Agent": _USER_AGENT})

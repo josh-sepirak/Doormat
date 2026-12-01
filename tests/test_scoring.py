@@ -193,10 +193,12 @@ async def test_scorer_uses_multimodal_when_photos_and_api_key_present(monkeypatc
     pref.openrouter_api_key = encrypt_secret("sk-or-test-key-12345678")
 
     listing = make_listing()
-    listing.photos = json.dumps([
-        "https://example.com/p1.jpg",
-        "https://example.com/p2.jpg",
-    ])
+    listing.photos = json.dumps(
+        [
+            "https://example.com/p1.jpg",
+            "https://example.com/p2.jpg",
+        ]
+    )
 
     expected_mm = MultimodalEvaluationResult(
         match_score=0.92,

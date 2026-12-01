@@ -91,6 +91,7 @@ def test_parse_invalid_in_parse_endpoint():
     assert r.status_code == 200
     assert r.json()["valid"] is False
 
+
 @pytest.mark.parametrize(
     "bad_url",
     [
@@ -117,4 +118,6 @@ def test_create_property_manager_rejects_ssrf_urls(bad_url):
         app.dependency_overrides.pop(get_db, None)
 
     assert r.status_code == 422
-    assert "restricted host" in r.json()["detail"].lower() or "invalid" in r.json()["detail"].lower()
+    assert (
+        "restricted host" in r.json()["detail"].lower() or "invalid" in r.json()["detail"].lower()
+    )

@@ -202,17 +202,6 @@ def _usage_cost_usd(usage: Any) -> float | None:
     return None
 
 
-def _estimate_prompt_tokens(messages: list[dict[str, str]]) -> int:
-    """Roughly estimate prompt tokens (chars / 4)."""
-    total_chars = sum(len(m.get("content", "")) for m in messages)
-    return max(1, total_chars // 4)
-
-
-def _estimate_completion_tokens(text: str) -> int:
-    """Roughly estimate completion tokens from a text body."""
-    return max(1, len(text) // 4)
-
-
 def _is_anthropic_model(model: str) -> bool:
     return "anthropic" in model.lower() or "claude" in model.lower()
 
@@ -224,7 +213,7 @@ def _apply_cache_control(
 ) -> list[dict[str, Any]]:
     """Return messages with cache_control on the last system message for Anthropic models."""
     if not cache or not _is_anthropic_model(model):
-        return cast(list[dict[str, Any]], messages)
+        return messages
 
     result: list[dict[str, Any]] = []
     for msg in messages:

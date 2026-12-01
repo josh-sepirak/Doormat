@@ -107,7 +107,6 @@ class ListingScorer:
                 _attach_visual_criteria_to_listing(listing, result.criteria)
 
 
-
 def _attach_visual_criteria_to_listing(
     listing: Listing, criteria: list[VisualCriterionVerdict]
 ) -> None:
@@ -124,6 +123,8 @@ def _attach_visual_criteria_to_listing(
             raw = {}
     raw["visual_criteria"] = [c.model_dump() for c in criteria]
     listing.raw_data = json.dumps(raw)
+
+
 def build_listing_scoring_prompt(listing: Listing, preference: Preference) -> str:
     """Build a bounded prompt with untrusted listing data isolated as JSON."""
     payload = {

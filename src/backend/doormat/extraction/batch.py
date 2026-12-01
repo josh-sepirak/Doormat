@@ -198,7 +198,6 @@ class BatchExtractor:
             logger.warning("listing_url_rejected", url=raw_url, reason="ssrf_restricted_host")
             return None
 
-
         netloc = parsed.netloc.lower()
         if self.policy.same_origin_only and self.origin_netloc and netloc != self.origin_netloc:
             logger.warning("listing_url_rejected", url=raw_url, reason="cross_origin")

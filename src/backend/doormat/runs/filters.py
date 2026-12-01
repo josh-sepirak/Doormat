@@ -71,7 +71,9 @@ def classify_listing(  # noqa: C901
         for vc in visual_criteria:
             if isinstance(vc, dict):
                 crit_name = vc.get("criterion", "criterion")
-                slug = "".join(c if c.isalnum() else "_" for c in str(crit_name).lower()).strip("_")[:30]
+                slug = "".join(c if c.isalnum() else "_" for c in str(crit_name).lower()).strip(
+                    "_"
+                )[:30]
                 visual_reasons.append(
                     {
                         "filter_code": vc.get("filter_code") or f"visual_{slug}",
